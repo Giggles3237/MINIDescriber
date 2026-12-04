@@ -18,68 +18,10 @@ import NightlightRoundRoundedIcon from '@mui/icons-material/NightlightRoundRound
 import CopyOptions from './components/CopyOptions';
 import { extractPageText, needsVisualReading } from './utils/pdfTextExtraction';
 import { getCertificationPolicy, requestVehicleDescription } from './utils/certification';
+import { formatVehicleListing, listingOrderGuidance } from './utils/listingFormat';
 
 // Use Logo 2 for upload section icon
 import logo2 from './icons/Logo 2.png';
-
-const bulletLineRegex = /^\s*[-*•]\s+/;
-
-const reorderResponseSections = (response) => {
-  if (!response) return response;
-
-  const normalized = response.replace(/\r\n/g, '\n');
-  const lines = normalized.split('\n');
-
-  let bulletStart = -1;
-  for (let i = 0; i < lines.length; i++) {
-    if (bulletLineRegex.test(lines[i])) {
-      bulletStart = i;
-      break;
-    }
-  }
-
-  if (bulletStart === -1) {
-    return response;
-  }
-
-  let featuresStart = bulletStart;
-  for (let j = bulletStart - 1; j >= 0; j--) {
-    const trimmed = lines[j].trim();
-    if (trimmed === '') {
-      featuresStart = j + 1;
-      break;
-    }
-    if (/features/i.test(trimmed) || /options/i.test(trimmed) || /:\s*$/.test(trimmed)) {
-      featuresStart = j;
-      continue;
-    }
-    featuresStart = j + 1;
-    break;
-  }
-
-  let featuresEnd = bulletStart;
-  for (let k = bulletStart; k < lines.length; k++) {
-    if (bulletLineRegex.test(lines[k])) {
-      featuresEnd = k;
-      continue;
-    }
-    if (lines[k].trim() === '') {
-      featuresEnd = k;
-      continue;
-    }
-    break;
-  }
-
-  const featuresSection = lines.slice(featuresStart, featuresEnd + 1).join('\n').trim();
-  const descriptionLines = [...lines.slice(0, featuresStart), ...lines.slice(featuresEnd + 1)];
-  const descriptionSection = descriptionLines.join('\n').trim();
-
-  if (!featuresSection || !descriptionSection) {
-    return response;
-  }
-
-  return `${featuresSection}\n\n${descriptionSection}`;
-};
 
 pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -164,7 +106,7 @@ Certification is governed by the separate certification setting. A certification
 Warranty: distinguish original factory, Certified Pre-Owned, extended/service-contract, and maintenance coverage. Maintenance is not a warranty. Use the documented in-service date, warranty expiration date, coverage duration, mileage limit, and current odometer when available. Do not infer terms from model year or general brand knowledge.
 Use the supplied assessment date to check whether coverage has expired. A duration starts at the documented in-service/coverage-start date, not the model year. Calculate remaining miles only from an explicit total odometer limit and a documented current odometer; preserve the source units. State a mileage cap as "up to [limit] total miles," not as miles remaining. For time-and-mileage coverage, say "whichever comes first" and treat either reached limit as expired. Do not claim coverage remains if the mileage condition cannot be verified; instead state the documented expiration and total mileage cap, subject to current mileage and warranty verification.
 Keep separate coverage types separate. Do not add overlapping warranties together. For future CPO coverage, state its documented start condition rather than calling it active. Do not invent unlimited mileage, transferability, covered components, deductibles, or certification benefits.
-When remaining coverage is confirmed and warranty mentions are enabled, include it naturally in the narrative and add concise bold-labeled bullets for applicable warranty, including documented expiration and mileage conditions. Mention certification only when permitted by the separate certification setting. If a documented warranty is expired, do not market it as remaining coverage. If details are absent, omit claims. If conflicting or incomplete details matter to a coverage claim, say "Warranty details require verification" instead of guessing.
+When coverage is documented and warranty mentions are enabled, follow the listing format for the CPO Warranty section. Other applicable warranty types may be shared separately, with documented expiration and mileage conditions. Mention certification only when permitted by the separate certification setting. If a documented warranty is expired, do not market it as remaining coverage. If details are absent, omit claims. If conflicting or incomplete details matter to a coverage claim, say "Warranty details require verification" instead of guessing.
 During refinements, check claims against the original vehicle document again. The previous generated description is not evidence of certification or warranty.`;
 
 const getWarrantyAssessmentContext = (mentionWarranty) => {
@@ -172,7 +114,7 @@ const getWarrantyAssessmentContext = (mentionWarranty) => {
   const assessmentDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
   const inclusionGuidance = mentionWarranty
     ? 'Warranty mentions are enabled. Include documented, verified coverage using the rules above.'
-    : 'Warranty mentions are disabled. This preference overrides instructions above or in custom prompts to include coverage. Omit all warranty/coverage claims, expiration dates, mileage limits, service contracts, maintenance-plan coverage, and warranty-verification notices from both narrative and feature bullets. During refinements, remove existing warranty mentions too. Certification follows the separate certification setting.';
+    : 'Warranty mentions are disabled. This preference overrides instructions above or in custom prompts to include coverage. Omit all warranty/coverage claims, expiration dates, mileage limits, service contracts, maintenance-plan coverage, and warranty-verification notices from all sections, including dedicated warranty headings. During refinements, remove existing warranty mentions too. Certification follows the separate certification setting.';
   return `${warrantyGuidance}\nWarranty assessment date: ${assessmentDate}. Older document snapshots do not prove current coverage; qualify coverage based on a dated odometer reading.\n\n${inclusionGuidance}`;
 };
 
@@ -519,7 +461,7 @@ function PdfUploadChatGPTApp({ isDarkMode = false, onToggleDarkMode }) {
           requestBody,
           getCertificationPolicy(groupText, certificationSetting),
         );
-        generatedResponse = reorderResponseSections(generatedResponse);
+        generatedResponse = formatVehicleListing(generatedResponse, { mentionWarranty });
         setResponses(prev => [...prev, generatedResponse]);
         setResponseSources(prev => [...prev, groupText]);
         setProgress(Math.round(((i + 1) / totalGroups) * 100));
@@ -544,7 +486,7 @@ function PdfUploadChatGPTApp({ isDarkMode = false, onToggleDarkMode }) {
         messages: [
           {
             role: "system",
-            content: `${customPrompt}\n\n${descriptionQualityGuidance}\n\n${getWarrantyAssessmentContext(mentionWarranty)}`,
+            content: `${customPrompt}\n\n${descriptionQualityGuidance}\n\n${listingOrderGuidance}\n\n${getWarrantyAssessmentContext(mentionWarranty)}`,
           },
           {
             role: "user",
@@ -560,7 +502,7 @@ function PdfUploadChatGPTApp({ isDarkMode = false, onToggleDarkMode }) {
       messages: [
         {
           role: "system",
-          content: `${customPrompt}\n\n${descriptionQualityGuidance}\n\n${getWarrantyAssessmentContext(mentionWarranty)}`,
+          content: `${customPrompt}\n\n${descriptionQualityGuidance}\n\n${listingOrderGuidance}\n\n${getWarrantyAssessmentContext(mentionWarranty)}`,
         },
         {
           role: "user",
@@ -645,10 +587,10 @@ function PdfUploadChatGPTApp({ isDarkMode = false, onToggleDarkMode }) {
 
   const improveDescription = async (currentDescription, improvementRequest, sourceDocument) => {
     const messages = [
-      { role: "system", content: `${systemMessage}\n\n${descriptionQualityGuidance}\n\n${getWarrantyAssessmentContext(mentionWarranty)}\n\n${getToneGuidance(toneStyle)}` },
+      { role: "system", content: `${systemMessage}\n\n${descriptionQualityGuidance}\n\n${listingOrderGuidance}\n\n${getWarrantyAssessmentContext(mentionWarranty)}\n\n${getToneGuidance(toneStyle)}` },
       { role: "user", content: `Original vehicle document:\n\n${sourceDocument || 'Unavailable. Do not add or strengthen certification or warranty claims.'}` },
       { role: "assistant", content: currentDescription },
-      { role: "user", content: `Please improve this description based on the following request: ${improvementRequest}. Maintain the same format and style.` }
+      { role: "user", content: `Please improve this description based on the following request: ${improvementRequest}. Keep the tone, but always use the required listing section order above.` }
     ];
 
     return requestVehicleDescription({
@@ -675,7 +617,7 @@ function PdfUploadChatGPTApp({ isDarkMode = false, onToggleDarkMode }) {
 
     try {
       const improvedResponseRaw = await improveDescription(responses[index], refinementPrompt, responseSources[index]);
-      const improvedResponse = reorderResponseSections(improvedResponseRaw);
+      const improvedResponse = formatVehicleListing(improvedResponseRaw, { mentionWarranty });
       setResponses(prev => [...prev, improvedResponse]);
       setResponseSources(prev => [...prev, responseSources[index]]);
       setRefinementOpen(prev => ({
@@ -984,6 +926,11 @@ function PdfUploadChatGPTApp({ isDarkMode = false, onToggleDarkMode }) {
                     ),
                     h3: ({ children }) => (
                       <Typography variant="h5">{children}</Typography>
+                    ),
+                    ul: ({ children }) => (
+                      <ul style={{ listStyleType: 'disc', paddingInlineStart: '1.5rem', marginBlock: '0.5rem 1rem' }}>
+                        {children}
+                      </ul>
                     ),
                     li: ({ children }) => (
                       <Typography component="li" variant="body1" style={{ display: 'list-item' }}>
