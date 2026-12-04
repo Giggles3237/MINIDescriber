@@ -5,12 +5,14 @@ Listing format (overrides the order in any custom prompt or previous draft):
 2. If both the certification and warranty rules allow documented vehicle-specific CPO warranty information, put it next under "### CPO Warranty", before any sales copy or feature list. Use short bullets for documented terms and start, expiration and mileage conditions as appropriate. If the package section is omitted, this is the first section. Do not repeat CPO warranty claims in later sections. A certification flag alone does not prove any specific warranty terms. No heading when this coverage is absent or disallowed.
 3. Then write the listing narrative and any separate key features list. Do not add a title or introduction before the package and warranty sections. If neither section applies, begin with the narrative as usual.`;
 
+const cpoLabel = String.raw`(?:(?:MINI|BMW)\s+)?(?:CPO|Certified[ -]+Pre[ -]+Owned)\s+(?:(?:Limited\s+)?Warrant(?:y|ies)|Limited\s+Protection\s+Plan)(?:\s+(?:Coverage|Information|Details))?`;
+
 const labels = [
   ['packages', /^(?:(?:factory|option(?:al)?|installed|included|equipment|available)\s+)?packages(?:\s+(?:and|&)\s+options)?$/i],
-  ['cpo', /^(?:(?:mini|bmw)\s+)?(?:cpo|certified[ -]+pre[ -]+owned)\s+(?:limited\s+)?warrant(?:y|ies)(?:\s+(?:coverage|information|details))?$/i],
+  ['cpo', new RegExp(`^${cpoLabel}$`, 'i')],
   ['remaining', /^(?:vehicle\s+description|description|overview|key\s+features|features|options|equipment|highlights|warrant(?:y|ies)(?:\s+coverage)?|factory warranty)$/i],
 ];
-const labeledWarranty = /^\s*(?:[-*+•]\s+)?\*{0,2}(?:(?:MINI|BMW)\s+)?(?:CPO|Certified[ -]+Pre[ -]+Owned)\s+(?:Limited\s+)?Warranty(?:\s+(?:Coverage|Details))?\*{0,2}\s*:\s*\*{0,2}\s*(.+)$/i;
+const labeledWarranty = new RegExp(String.raw`^\s*(?:[-*+•]\s+)?\*{0,2}${cpoLabel}\*{0,2}\s*:\s*\*{0,2}\s*(.+)$`, 'i');
 const bullet = /^\s*(?:[-*+•]\s+|\d+[.)]\s+)/;
 
 const identifyHeading = (line) => {

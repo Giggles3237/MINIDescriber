@@ -55,3 +55,17 @@ test('generation and Improve use the same format and warranty setting before the
   assert.match(source, /formatVehicleListing\(improvedResponseRaw, \{ mentionWarranty \}\)/);
   assert.equal((source.match(/\$\{listingOrderGuidance\}/g) || []).length, 3);
 });
+
+test('moves the OEM CPO Limited Protection Plan heading or feature bullet to CPO Warranty', () => {
+  const heading = 'MINI Certified Pre-Owned Limited Protection Plan';
+  const plan = `### ${heading}\n\n- Documented terms apply.`;
+  assert.equal(formatVehicleListing([narrative, features, plan, packages].join('\n\n')), [packages, cpo, narrative, features].join('\n\n'));
+  assert.equal(formatVehicleListing([narrative, features + `\n- **${heading}:** Documented terms apply.`].join('\n\n')), [cpo, narrative, features].join('\n\n'));
+});
+
+test('omits the OEM CPO plan with warranty disabled without treating unrelated plans as CPO', () => {
+  const heading = 'MINI Certified Pre-Owned Limited Protection Plan';
+  const base = [narrative, '### Limited Protection Plan\n\n- Separate service contract details.'].join('\n\n');
+  assert.equal(formatVehicleListing(base + `\n\n### ${heading}\n\n- Documented terms apply.`, { mentionWarranty: false }), base);
+  assert.equal(formatVehicleListing(narrative + `\n\n${features}\n- **${heading}:** Documented terms apply.`, { mentionWarranty: false }), [narrative, features].join('\n\n'));
+});
