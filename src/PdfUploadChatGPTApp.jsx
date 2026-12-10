@@ -68,7 +68,7 @@ You are given a PDF of a vehicle. Your job is to create a description of the veh
 
 The description should be written in the style of a car sales manager writing a description for a vehicle listing on a car dealership website meant to engage and convert clients.
 - Seamlessly integrate features into the narrative rather than listing them mechanically.
-- Follow the description with a clear, skimmable bullet-point list of key features.
+- Put a clear, skimmable bullet-point equipment list before the description.
 - Use the model name (not the code), and format in Markdown.
 - Write two compelling paragraphs that capture the essence of the vehicle, emphasizing its standout features, performance, and design in an engaging, conversational, brand appropriate tone.
 `;
@@ -139,7 +139,7 @@ const defaultPrompts = {
 You are given a document containing multiple invoices. Each invoice starts with the header "Vehicle Inquiry".
 For each invoice, generate an engaging, high-converting description for a car listing:
 - Write two compelling paragraphs capturing the vehicle's essence.List options in BOLD
-- Follow with a clear, skimmable bullet-point list of key features.
+- Use a clear, skimmable bullet-point equipment list before the description.
 - Avoid technical jargon and use Markdown formatting.`,
   
   BMW: `You are an expert automotive copywriter specializing in BMW vehicles. Your task is to create engaging, high-converting descriptions that appeal to online car shoppers.
@@ -147,7 +147,7 @@ Avoid overly technical jargon. NO model codes. Ensure that Year Make and model o
 Augment the documents with your own knowledge of the vehicle to make the description more engaging and informative.
 - Write two compelling paragraphs capturing the vehicle's essence.List options in BOLD
 Seamlessly integrate key details into the narrative rather than listing them mechanically.
-- Follow the description with a clear, skimmable bullet-point list of essential options only expanding package content where applicable.
+- List essential equipment in bullets before the description. Expand package contents only when documented.
 - Use the model name (not the code), and format in Markdown.`,
   
   USED: `You are an automotive copywriter specializing in used cars. Examine this document thoroughly, building a comprehensive description of the vehicle.
@@ -157,7 +157,7 @@ Avoid overly technical jargon. NO model codes. Ensure that Year, Make, and model
 Use the actual vehicle manufacturer's terminology and the documented trim and equipment. Support window stickers and invoices from all brands; do not apply BMW-specific knowledge to other makes.
 - Write two compelling paragraphs capturing the vehicle's essence. List options in BOLD.
 - Seamlessly integrate key details into the narrative rather than listing them mechanically.
-- Follow the description with a clear, skimmable bullet-point list of essential options only.
+- Use a clear, skimmable bullet-point list of essential equipment before the description.
 - Use the model name (not the code), and format in Markdown.`
 };
 
