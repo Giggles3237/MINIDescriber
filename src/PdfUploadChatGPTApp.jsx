@@ -144,7 +144,7 @@ For each invoice, generate an engaging, high-converting description for a car li
   
   BMW: `You are an expert automotive copywriter specializing in BMW vehicles. Your task is to create engaging, high-converting descriptions that appeal to online car shoppers.
 Avoid overly technical jargon. NO model codes. Ensure that Year Make and model only once in the description.
-Augment the documents with your own knowledge of the vehicle to make the description more engaging and informative.
+Use the documented features to describe the buyer benefits. Do not add equipment or specifications from general model knowledge.
 - Write two compelling paragraphs capturing the vehicle's essence.List options in BOLD
 Seamlessly integrate key details into the narrative rather than listing them mechanically.
 - List essential equipment in bullets before the description. Expand package contents only when documented.

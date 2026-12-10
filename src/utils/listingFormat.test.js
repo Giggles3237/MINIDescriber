@@ -5,11 +5,11 @@ import { formatVehicleListing, listingOrderGuidance } from './listingFormat.js';
 import { getCertificationPolicy, requestVehicleDescription } from './certification.js';
 
 const narrative = 'A MINI for the everyday drive.';
-const packages = '### Packages\n\n- Iconic Trim Package\n- Comfort Package';
+const packages = '### Packages\n\n- **Iconic Trim Package**\n- **Comfort Package**';
 const cpo = '### CPO Warranty\n\n- Documented terms apply.';
 const features = '### Key Features\n\n- Heated front seats';
-const equipment = '### Equipment\n\n- Heated front seats';
-const description = `### Vehicle Description\n\n${narrative}`;
+const equipment = '**Key Features:**\n\n- **Heated front seats**';
+const description = narrative;
 
 test('moves packages first and verified CPO warranty second even when returned out of order', () => {
   assert.equal(formatVehicleListing([narrative, features, cpo, packages].join('\n\n')), [packages, cpo, equipment, description].join('\n\n'));
@@ -75,7 +75,7 @@ test('omits the OEM CPO plan with warranty disabled without treating unrelated p
 test('converts unlabeled and differently labeled equipment to a single bullet section before the prose', () => {
   const input = [narrative, '• Heated front seats', '**Standard Equipment:**', 'Backup camera', '1. LED headlights', packages].join('\n\n');
   // Unbulleted equipment can be supplied by the model on adjacent lines.
-  assert.equal(formatVehicleListing(input), [packages, '### Equipment\n\n- Heated front seats\n- Backup camera\n- LED headlights', description].join('\n\n'));
+  assert.equal(formatVehicleListing(input), [packages, '**Key Features:**\n\n- **Heated front seats**\n- **Backup camera**\n- **LED headlights**', description].join('\n\n'));
 });
 
 test('leaves out a missing package or equipment section, and is idempotent', () => {
@@ -85,5 +85,24 @@ test('leaves out a missing package or equipment section, and is idempotent', () 
 
 test('keeps a closing call to action with the description, not in the equipment bullets', () => {
   const input = [packages, features, 'Contact us for a closer look.'].join('\n\n');
-  assert.equal(formatVehicleListing(input), [packages, equipment, '### Vehicle Description\n\nContact us for a closer look.'].join('\n\n'));
+  assert.equal(formatVehicleListing(input), [packages, equipment, 'Contact us for a closer look.'].join('\n\n'));
+});
+
+test('matches the reference layout for a CPO listing even after an out-of-order rewrite', () => {
+  // Synthetic fixture: warranty values are test input, never a listing default.
+  const p = '### Packages\n\n- **M Sport Package**\n- **Parking Assistance Package**';
+  const w = '### CPO Warranty\n\n- **Expiration Date:** 12/29/2028\n- **Mileage:** Unlimited miles';
+  const e = '**Key Features:**\n\n- **Panoramic Moonroof**\n- **Head-up Display**';
+  const d = '**Alpine White** pairs with **Tacora Red**.\n\nThe panoramic moonroof brings more light into the cabin.';
+  const expected = [p, w, e, d].join('\n\n');
+  const modelOutput = [
+    '### Vehicle Description\n\n' + d,
+    '### Equipment\n\n- Panoramic Moonroof\n- Head-up Display',
+    w,
+    'Packages:\nM Sport Package\nParking Assistance Package',
+  ].join('\n\n');
+  assert.equal(formatVehicleListing(modelOutput), expected);
+  assert.equal(formatVehicleListing(expected), expected);
+  assert.equal(formatVehicleListing(expected, { mentionWarranty: false }), [p, e, d].join('\n\n'));
+  assert.equal(formatVehicleListing([e, d].join('\n\n')), [e, d].join('\n\n'));
 });
